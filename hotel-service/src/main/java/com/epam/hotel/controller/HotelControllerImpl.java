@@ -5,7 +5,7 @@ import java.util.List;
 import java.util.stream.Collectors;
 
 import org.springframework.beans.factory.annotation.Autowired;
-import org.springframework.web.bind.annotation.RestController;
+import org.springframework.web.bind.annotation.*;
 
 import com.epam.hotel.dto.ApiResponse;
 import com.epam.hotel.dto.HotelDto;
@@ -14,56 +14,103 @@ import com.epam.hotel.mapper.HotelMapper;
 import com.epam.hotel.service.HotelService;
 
 @RestController
+@RequestMapping("/v1/api/hotels")
 public class HotelControllerImpl implements HotelController {
 
+    private static final String SUCCESS = "Success";
 
-	private static final String SUCCESS = "Success";
-	@Autowired
-	HotelService hotelService;
+    @Autowired
+    private HotelService hotelService;
 
-	@Autowired
-	HotelMapper hotelMapper;
+    @Autowired
+    private HotelMapper hotelMapper;   // ✅ MAPSTRUCT INJECTION
 
-	@Override
-	public ApiResponse<HotelDto> addHotel(HotelDto hotelDto) {
-		return new ApiResponse<>(hotelMapper.convert(hotelService.addHotel(hotelDto)),
-				LocalDate.now(),"Hotel added into DB.");
-	}
+    // ✅ FIXED: @RequestBody ADDED
+    @Override
+    @PostMapping
+    public ApiResponse<HotelDto> addHotel(@RequestBody HotelDto hotelDto) {
 
-	@Override
-	public ApiResponse<List<HotelDto>> getHotels() {
-		List<Hotel> hotels = hotelService.getHotels();
-		
-		List<HotelDto> hotelDtos = hotels.stream()
-				.map(hotel -> hotelMapper.convert(hotel))
-				.collect(Collectors.toList());
-		
-		return new ApiResponse<>(hotelDtos,
-				LocalDate.now(),SUCCESS);
-	}
+        // ✅ DEBUG LINE — PASTE EXACTLY HERE
+        System.out.println("DTO in Controller - hotelName = " + hotelDto.getHotelName());
+        System.out.println("DTO in Controller - isActive = " + hotelDto.getIsActive());
+        System.out.println("DTO in Controller - city = " +
+                (hotelDto.getHotelAddress() != null ? hotelDto.getHotelAddress().getCity() : "ADDRESS IS NULL"));
 
-	@Override
-	public ApiResponse<HotelDto> getHotelById(int hotelId) {
-		return new ApiResponse<>(hotelMapper.convert(hotelService.getHotelById(hotelId)),
-				LocalDate.now(),SUCCESS);
-	}
 
-	@Override
-	public ApiResponse<HotelDto> updateHotel(HotelDto hotelDto, int hotelId) {
-		return new ApiResponse<>(hotelMapper.convert(hotelService.updateHotel(hotelDto, hotelId)),
-				LocalDate.now(),"Hotel details updated successfully.");
-	}
+        Hotel savedHotel = hotelService.addHotel(hotelDto);
 
-	@Override
-	public ApiResponse<HotelDto> deleteHotel(int hotelId) {
-		return new ApiResponse<>(hotelMapper.convert(hotelService.deleteHotel(hotelId)),
-				LocalDate.now(),"Hotel deleted successfully.");
-	}
 
-	@Override
-	public ApiResponse<HotelDto> getHotelByName(String name) {
-		return new ApiResponse<>(hotelMapper.convert(hotelService.getHotelsByName(name)),
-				LocalDate.now(),SUCCESS);
-	}
 
+        return new ApiResponse<>(
+                hotelMapper.toDto(savedHotel),   // ✅ MapStruct
+                LocalDate.now(),
+                "Hotel added into DB."
+        );
+    }
+
+    @Override
+    @GetMapping
+    public ApiResponse<List<HotelDto>> getHotels() {
+
+        List<Hotel> hotels = hotelService.getHotels();
+
+        List<HotelDto> hotelDtos = hotels.stream()
+                .map(hotelMapper::toDto)   // ✅ MapStruct
+                .collect(Collectors.toList());
+
+        return new ApiResponse<>(
+                hotelDtos,
+                LocalDate.now(),
+                SUCCESS
+        );
+    }
+
+    // ✅ FIXED: @PathVariable ADDED
+    @Override
+    @GetMapping("/{hotelId}")
+    public ApiResponse<HotelDto> getHotelById(@PathVariable int hotelId) {
+
+        return new ApiResponse<>(
+                hotelMapper.toDto(hotelService.getHotelById(hotelId)), // ✅ MapStruct
+                LocalDate.now(),
+                SUCCESS
+        );
+    }
+
+    // ✅ FIXED: @RequestBody + @PathVariable ADDED
+    @Override
+    @PutMapping("/{hotelId}")
+    public ApiResponse<HotelDto> updateHotel(@RequestBody HotelDto hotelDto,
+                                             @PathVariable int hotelId) {
+
+        return new ApiResponse<>(
+                hotelMapper.toDto(hotelService.updateHotel(hotelDto, hotelId)), // ✅ MapStruct
+                LocalDate.now(),
+                "Hotel details updated successfully."
+        );
+    }
+
+    // ✅ FIXED: @PathVariable ADDED
+    @Override
+    @DeleteMapping("/{hotelId}")
+    public ApiResponse<HotelDto> deleteHotel(@PathVariable int hotelId) {
+
+        return new ApiResponse<>(
+                hotelMapper.toDto(hotelService.deleteHotel(hotelId)), // ✅ MapStruct
+                LocalDate.now(),
+                "Hotel deleted successfully."
+        );
+    }
+
+    // ✅ FIXED: @PathVariable ADDED
+    @Override
+    @GetMapping("/name/{name}")
+    public ApiResponse<HotelDto> getHotelByName(@PathVariable String name) {
+
+        return new ApiResponse<>(
+                hotelMapper.toDto(hotelService.getHotelsByName(name)), // ✅ MapStruct
+                LocalDate.now(),
+                SUCCESS
+        );
+    }
 }

@@ -13,15 +13,30 @@ import springfox.documentation.spring.web.plugins.Docket;
 
 @Configuration
 public class SwaggerConfiguration {
-	@Bean
-	public Docket guestServiceApiDock() {
-		return new Docket(DocumentationType.SWAGGER_2).select()
-				.apis(RequestHandlerSelectors.basePackage("com.epam.hotel")).build().apiInfo(metaData());
-	}
-	
-	public ApiInfo metaData() {
-		return new ApiInfo("Hotel-Service", "This Document contains the guest service api", "1.0", "urn:tos",
-				new Contact("Md. Mahir Labib", "URL", mdmahirlabib@gmail.com"), "Apache 2.0",
-				"http://www.apache.org/licenses/LICENSE-2.0", new ArrayList<>());
-	}
+
+    @Bean
+    public Docket guestServiceApiDock() {
+        return new Docket(DocumentationType.SWAGGER_2)
+                .select()
+                .apis(RequestHandlerSelectors.basePackage("com.epam.hotel"))
+                .build()
+                .apiInfo(metaData());
+    }
+
+    public ApiInfo metaData() {
+        return new ApiInfo(
+                "Hotel-Service",
+                "This Document contains the guest service api",
+                "1.0",
+                "urn:tos",
+                new Contact(
+                        "shubham kumar",
+                        "URL",
+                        "kashyap99shubham99@gmail.com"
+                ),
+                "Apache 2.0",
+                "http://www.apache.org/licenses/LICENSE-2.0",
+                new ArrayList<>()
+        );
+    }
 }

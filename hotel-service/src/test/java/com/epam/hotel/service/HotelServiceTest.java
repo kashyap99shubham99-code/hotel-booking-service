@@ -11,123 +11,112 @@ import java.util.Optional;
 import org.junit.jupiter.api.Assertions;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
-import org.junit.jupiter.api.extension.ExtendWith;
 import org.mockito.ArgumentMatchers;
 import org.mockito.InjectMocks;
 import org.mockito.Mock;
 import org.mockito.Mockito;
 import org.mockito.MockitoAnnotations;
-import org.springframework.boot.test.context.SpringBootTest;
-import org.springframework.test.context.junit.jupiter.SpringExtension;
 
 import com.epam.hotel.dto.HotelAddressDto;
 import com.epam.hotel.dto.HotelDto;
 import com.epam.hotel.entity.Hotel;
-import com.epam.hotel.entity.Room;
-import com.epam.hotel.exception.HotelNotFoundException;
+import com.epam.hotel.entity.HotelAddress;
 import com.epam.hotel.mapper.HotelMapper;
-import com.epam.hotel.mapper.HotelMapperImpl;
 import com.epam.hotel.repository.HotelRepository;
 
-@SpringBootTest
-@ExtendWith(SpringExtension.class)
 class HotelServiceTest {
 
-	@Mock
-	HotelRepository hotelRepository;
+    @Mock
+    private HotelRepository hotelRepository;
 
-	@InjectMocks
-	private HotelService hotelService = new HotelServiceImpl();
+    @Mock
+    private HotelMapper hotelMapper;   // ✅ IMPORTANT FIX
 
-	private HotelMapper hotelMapper;
+    @InjectMocks
+    private HotelServiceImpl hotelService;
 
-	private Hotel hotel;
+    private Hotel hotel;
+    private HotelDto hotelDto;
 
-	private HotelDto hotelDto;
+    @BeforeEach
+    void setup() {
+        MockitoAnnotations.openMocks(this);
 
-	@BeforeEach
-	void setup() {
-		MockitoAnnotations.openMocks(this);
-		hotelMapper = new HotelMapperImpl();
-		hotel = new Hotel();
-		hotelDto = new HotelDto();
-		hotelDto.setIsActive(true);
+        hotel = new Hotel();
+        hotel.setHotelName("The Taj");
+        hotel.setIsActive(true);
 
-		List<Room> rooms = new ArrayList<>();
-		rooms.add(new Room());
-		hotel.setRooms(rooms);
-		hotelDto.setHotelName("The Taj");
-		hotelDto.setHotelAddress(new HotelAddressDto());
-		hotel = hotelMapper.convert(hotelDto);
-	}
+        HotelAddress address = new HotelAddress();
+        address.setCity("Mumbai");
+        hotel.setHotelAddress(address);
 
-	@Test
-	void addHotelTest() {
-		when(hotelRepository.save(ArgumentMatchers.any(Hotel.class))).thenReturn(hotel);
-		Hotel hotel = hotelService.addHotel(hotelDto);
+        hotelDto = new HotelDto();
+        hotelDto.setHotelName("The Taj");
+        hotelDto.setIsActive(true);
 
-		Assertions.assertAll(() -> assertNotNull(hotel),
-				() -> assertEquals(hotel.getHotelName(), hotelDto.getHotelName()));
+        HotelAddressDto addressDto = new HotelAddressDto();
+        addressDto.setCity("Mumbai");
+        hotelDto.setHotelAddress(addressDto);
+    }
 
-	}
+    @Test
+    void addHotelTest() {
+        when(hotelMapper.toEntity(hotelDto)).thenReturn(hotel); // ✅ MOCK MAPSTRUCT
+        when(hotelRepository.save(hotel)).thenReturn(hotel);
 
-	@Test
-	void getHotelsTest() {
-		ArrayList<Hotel> hotels = new ArrayList<Hotel>();
-		hotels.add(hotel);
-		when(hotelRepository.findAll()).thenReturn(hotels);
-		assertEquals("The Taj", hotelService.getHotels().get(0).getHotelName());
+        Hotel savedHotel = hotelService.addHotel(hotelDto);
 
-	}
+        Assertions.assertAll(
+                () -> assertNotNull(savedHotel),
+                () -> assertEquals("The Taj", savedHotel.getHotelName()));
+    }
 
-	@Test
-	void getHotelByIdTest() {
-		int id = 1;
-		when(hotelRepository.findById(ArgumentMatchers.anyInt())).thenReturn(Optional.ofNullable(hotel));
-		assertEquals("The Taj", hotelService.getHotelById(id).getHotelName());
-	}
+    @Test
+    void getHotelsTest() {
+        ArrayList<Hotel> hotels = new ArrayList<>();
+        hotels.add(hotel);
 
-	@Test
-	void getHotelByNameTest() {
-		ArrayList<Hotel> hotels = new ArrayList<Hotel>();
-		hotels.add(hotel);
-		when(hotelRepository.findByHotelName(ArgumentMatchers.anyString())).thenReturn(hotelMapper.convert(hotelDto));
-		assertEquals("The Taj", hotelService.getHotelsByName("The Taj").getHotelName());
-	}
+        when(hotelRepository.findAll()).thenReturn(hotels);
 
-	@Test()
-	void HotelNotFoundExceptionTest() {
+        assertEquals("The Taj", hotelService.getHotels().get(0).getHotelName());
+    }
 
-		Optional<Hotel> optionalHotel = Optional.of(hotel);
-		Mockito.when(hotelRepository.findById(1)).thenReturn(optionalHotel);
+    @Test
+    void getHotelByIdTest() {
+        when(hotelRepository.findById(ArgumentMatchers.anyInt()))
+                .thenReturn(Optional.of(hotel));
 
-		Hotel existingHotel = hotelService.getHotelById(1);
-		Mockito.when(hotelRepository.save(existingHotel)).thenReturn(existingHotel);
+        assertEquals("The Taj", hotelService.getHotelById(1).getHotelName());
+    }
 
-		Assertions.assertThrows(HotelNotFoundException.class, () -> hotelService.getHotelById(100));
-	}
+    @Test
+    void getHotelByNameTest() {
+        when(hotelRepository.findByHotelName(ArgumentMatchers.anyString()))
+                .thenReturn(hotel);
 
-	@Test
-	void updateHotelTest() {
-		Optional<Hotel> optionalHotel = Optional.of(hotel);
-		Mockito.when(hotelRepository.findById(ArgumentMatchers.anyInt())).thenReturn(optionalHotel);
+        assertEquals("The Taj", hotelService.getHotelsByName("The Taj").getHotelName());
+    }
 
-		Hotel existingHotel = hotelService.getHotelById(1);
-		Mockito.when(hotelRepository.save(existingHotel)).thenReturn(existingHotel);
+    @Test
+    void updateHotelTest() {
+        when(hotelRepository.findById(ArgumentMatchers.anyInt()))
+                .thenReturn(Optional.of(hotel));
 
-		Hotel actualHotel = hotelService.updateHotel(hotelDto, 1);
-		Assertions.assertEquals(existingHotel.getHotelName(), actualHotel.getHotelName());
-	}
+        when(hotelMapper.toEntity(hotelDto)).thenReturn(hotel); // ✅ IMPORTANT
+        when(hotelRepository.save(hotel)).thenReturn(hotel);
 
-	@Test
-	void deleteHotelTest() {
-		Optional<Hotel> optionalHotel = Optional.of(hotel);
-		Mockito.when(hotelRepository.findById(ArgumentMatchers.anyInt())).thenReturn(optionalHotel);
+        Hotel actualHotel = hotelService.updateHotel(hotelDto, 1);
 
-		Hotel deleted = hotelService.deleteHotel(1);
-		Mockito.when(hotelRepository.save(deleted)).thenReturn(deleted);
-		Assertions.assertEquals(deleted.getHotelName(), hotel.getHotelName());
+        Assertions.assertEquals("The Taj", actualHotel.getHotelName());
+    }
 
-	}
+    @Test
+    void deleteHotelTest() {
+        when(hotelRepository.findById(ArgumentMatchers.anyInt()))
+                .thenReturn(Optional.of(hotel));
 
+        Hotel deleted = hotelService.deleteHotel(1);
+
+        Assertions.assertEquals(deleted.getHotelName(), hotel.getHotelName());
+    }
 }

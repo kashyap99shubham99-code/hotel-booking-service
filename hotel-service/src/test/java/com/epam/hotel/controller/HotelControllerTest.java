@@ -20,7 +20,7 @@ import org.springframework.test.web.servlet.result.MockMvcResultMatchers;
 import com.epam.hotel.dto.HotelAddressDto;
 import com.epam.hotel.dto.HotelDto;
 import com.epam.hotel.entity.Hotel;
-import com.epam.hotel.mapper.HotelMapper;
+import com.epam.hotel.entity.HotelAddress;
 import com.epam.hotel.service.HotelService;
 import com.fasterxml.jackson.databind.ObjectMapper;
 
@@ -28,94 +28,104 @@ import com.fasterxml.jackson.databind.ObjectMapper;
 @AutoConfigureMockMvc
 class HotelControllerTest {
 
-	@Autowired
-	private MockMvc mockMvc;
+    @Autowired
+    private MockMvc mockMvc;
 
-	@Autowired
-	private ObjectMapper objectMapper;
+    @Autowired
+    private ObjectMapper objectMapper;
 
-	@Autowired
-	private HotelMapper hotelMapper;
+    @MockBean
+    private HotelService hotelService;
 
-	@MockBean
-	private HotelService hotelService;
+    private HotelDto hotelDto;
+    private Hotel hotel;
 
-	private HotelDto hotelDto;
+    @BeforeEach
+    void beforeEach() {
+        hotelDto = new HotelDto();
+        hotelDto.setHotelAddress(new HotelAddressDto());
+        hotelDto.setHotelName("Taj");
+        hotelDto.setIsActive(true);
+        hotelDto.setRooms(new ArrayList<>());
 
-	@BeforeEach
-	void beforeEach() {
-		hotelDto = new HotelDto();
-		hotelDto.setHotelAddress(new HotelAddressDto());
-		hotelDto.setHotelName("Taj");
-		hotelDto.setIsActive(true);
-		hotelDto.setRooms(new ArrayList<>());
-	}
+        hotel = new Hotel();
+        hotel.setHotelName("Taj");
+        hotel.setIsActive(true);
 
-	@Test
-	void addHotelTest() throws Exception {
-		String hotelDtoJson = objectMapper.writeValueAsString(hotelDto);
+        HotelAddress address = new HotelAddress();
+        address.setCity("Mumbai");
+        hotel.setHotelAddress(address);
+    }
 
-		Mockito.when(hotelService.addHotel(hotelDto)).thenReturn(hotelMapper.convert(hotelDto));
+    @Test
+    void addHotelTest() throws Exception {
+        String hotelDtoJson = objectMapper.writeValueAsString(hotelDto);
 
-		mockMvc.perform(MockMvcRequestBuilders.post("/v1/api/hotels")
-				.contentType(MediaType.APPLICATION_JSON_VALUE)
-				.content(hotelDtoJson)).andExpect(MockMvcResultMatchers.status().isOk());
+        Mockito.when(hotelService.addHotel(ArgumentMatchers.any(HotelDto.class)))
+                .thenReturn(hotel);
 
-	}
+        mockMvc.perform(MockMvcRequestBuilders.post("/v1/api/hotels")
+                        .contentType(MediaType.APPLICATION_JSON_VALUE)
+                        .content(hotelDtoJson))
+                .andExpect(MockMvcResultMatchers.status().isOk());
+    }
 
-	@Test
-	void getHotelByIdTest() throws Exception {
-		Mockito.when(hotelService.getHotelById(ArgumentMatchers.anyInt()))
-		.thenReturn(hotelMapper.convert(hotelDto));
+    @Test
+    void getHotelByIdTest() throws Exception {
 
-		mockMvc.perform(MockMvcRequestBuilders.get("/v1/api/hotels/1"))
-		.andExpect(MockMvcResultMatchers.status().isOk());
-	}
+        Mockito.when(hotelService.getHotelById(ArgumentMatchers.anyInt()))
+                .thenReturn(hotel);
 
-	@Test
-	void getHotelsByNameTest() throws Exception{
+        mockMvc.perform(MockMvcRequestBuilders.get("/v1/api/hotels/1"))
+                .andExpect(MockMvcResultMatchers.status().isOk());
+    }
 
-		List<Hotel> hotels = new ArrayList<>();
-		hotels.add(hotelMapper.convert(hotelDto));
-		
-		Mockito.when(hotelService.getHotelsByName(ArgumentMatchers.anyString())).thenReturn(hotelMapper.convert(hotelDto));
+    @Test
+    void getHotelsByNameTest() throws Exception {
 
-		mockMvc.perform(MockMvcRequestBuilders.get("/v1/api/hotels/name/Taj")).andExpect(MockMvcResultMatchers.status().isOk());
-	}
-	
-	@Test
-	void getHotelsTest() throws Exception{
+        Mockito.when(hotelService.getHotelsByName(ArgumentMatchers.anyString()))
+                .thenReturn(hotel);
 
-		List<Hotel> hotels = new ArrayList<>();
-		hotels.add(hotelMapper.convert(hotelDto));
+        mockMvc.perform(MockMvcRequestBuilders.get("/v1/api/hotels/name/Taj"))
+                .andExpect(MockMvcResultMatchers.status().isOk());
+    }
 
-		Mockito.when(hotelService.getHotels()).thenReturn(hotels);
+    @Test
+    void getHotelsTest() throws Exception {
 
-		mockMvc.perform(MockMvcRequestBuilders.get("/v1/api/hotels")).andExpect(MockMvcResultMatchers.status().isOk());
-	}
+        List<Hotel> hotels = new ArrayList<>();
+        hotels.add(hotel);
 
-	@Test
-	void updateHotelTest() throws Exception{
+        Mockito.when(hotelService.getHotels())
+                .thenReturn(hotels);
 
-		String hotelDtoJson = objectMapper.writeValueAsString(hotelDto);
+        mockMvc.perform(MockMvcRequestBuilders.get("/v1/api/hotels"))
+                .andExpect(MockMvcResultMatchers.status().isOk());
+    }
 
-		Mockito.when(hotelService.updateHotel(ArgumentMatchers.any(HotelDto.class), ArgumentMatchers.anyInt()))
-				.thenReturn(hotelMapper.convert(hotelDto));
+    @Test
+    void updateHotelTest() throws Exception {
 
-		mockMvc.perform(MockMvcRequestBuilders.put("/v1/api/hotels/1").contentType(MediaType.APPLICATION_JSON)
-				.content(hotelDtoJson)).andExpect(MockMvcResultMatchers.status().isOk());
-	
-	}
+        String hotelDtoJson = objectMapper.writeValueAsString(hotelDto);
 
-	@Test
-	void deleteHotelTest() throws Exception{
+        Mockito.when(hotelService.updateHotel(
+                        ArgumentMatchers.any(HotelDto.class),
+                        ArgumentMatchers.anyInt()))
+                .thenReturn(hotel);
 
-		Mockito.when(hotelService.deleteHotel(ArgumentMatchers.anyInt())).thenReturn(new Hotel());
+        mockMvc.perform(MockMvcRequestBuilders.put("/v1/api/hotels/1")
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content(hotelDtoJson))
+                .andExpect(MockMvcResultMatchers.status().isOk());
+    }
 
-		mockMvc.perform(MockMvcRequestBuilders.delete("/v1/api/hotels/1"))
-				.andExpect(MockMvcResultMatchers.status().isOk());
-	
-	}
+    @Test
+    void deleteHotelTest() throws Exception {
 
+        Mockito.when(hotelService.deleteHotel(ArgumentMatchers.anyInt()))
+                .thenReturn(hotel);
+
+        mockMvc.perform(MockMvcRequestBuilders.delete("/v1/api/hotels/1"))
+                .andExpect(MockMvcResultMatchers.status().isOk());
+    }
 }
-

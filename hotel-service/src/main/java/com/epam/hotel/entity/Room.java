@@ -11,7 +11,7 @@ import javax.persistence.ManyToOne;
 import javax.persistence.OneToOne;
 import javax.persistence.Table;
 
-import com.googlecode.jmapper.annotations.JMap;
+
 
 import lombok.Getter;
 import lombok.NoArgsConstructor;
@@ -25,24 +25,24 @@ import lombok.Setter;
 public class Room {
 	@Id
 	@GeneratedValue(strategy = GenerationType.AUTO)
-	@JMap
+
 	private int id;
 	
 	@Column(name = "ROOM_NUMBER")
-	@JMap
+
 	private int roomNumber;
 	
 	@Column(name = "ROOM_STATUS")
-	@JMap
+
 	private String roomStatus;
 	
 	@Column(name = "IS_ACTIVE")
-	@JMap
+
 	private Boolean isActive;
 	
 	@OneToOne(cascade = CascadeType.ALL)
 	@JoinColumn(name = "ROOM_TYPE_ID")
-	@JMap
+
 	private RoomType roomType;
 	
 	@ManyToOne
