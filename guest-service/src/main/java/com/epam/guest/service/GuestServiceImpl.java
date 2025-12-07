@@ -19,12 +19,21 @@ public class GuestServiceImpl implements GuestService {
     private GuestRepository guestRepository;
 
     @Autowired
-    private UserMapper userMapper;   // MapStruct mapper
+    private UserMapper userMapper;
 
     @Override
     public User addUser(UserDto userDto) {
-        User userEntity = userMapper.toEntity(userDto);
-        return guestRepository.save(userEntity);
+
+        User user = userMapper.toEntity(userDto);
+
+        // ✅ FIX: VERY IMPORTANT — ATTACH USER TO CREDIT CARDS
+        if (user.getCreditCards() != null) {
+            for (CreditCard card : user.getCreditCards()) {
+                card.setUser(user);   // ✅ THIS PREVENTS 500 ERROR
+            }
+        }
+
+        return guestRepository.save(user);
     }
 
     @Override
@@ -34,6 +43,7 @@ public class GuestServiceImpl implements GuestService {
 
     @Override
     public User getUserById(int userId) {
+
         return guestRepository.findById(userId)
                 .orElseThrow(() -> new GuestNotFoundException("Unable to find the User"));
     }
@@ -41,20 +51,19 @@ public class GuestServiceImpl implements GuestService {
     @Override
     public User updateUser(UserDto userDto, int userId) {
 
-        User updatedData = userMapper.toEntity(userDto);   // Convert DTO → Entity using MapStruct
         User existingUser = getUserById(userId);
+        User updatedData = userMapper.toEntity(userDto);
 
-        // ---- MANUALLY UPDATE ALLOWED FIELDS ----
         existingUser.setProfile(updatedData.getProfile());
         existingUser.setStatus(updatedData.getStatus());
         existingUser.setStayHistory(updatedData.getStayHistory());
 
-        // Fix credit card parent mapping
         if (updatedData.getCreditCards() != null) {
             for (CreditCard card : updatedData.getCreditCards()) {
-                card.setUser(existingUser);
+                card.setUser(existingUser);   // ✅ AGAIN VERY IMPORTANT
             }
         }
+
         existingUser.setCreditCards(updatedData.getCreditCards());
 
         return guestRepository.save(existingUser);
@@ -68,6 +77,7 @@ public class GuestServiceImpl implements GuestService {
 
     @Override
     public User getUserByUserName(String username) {
+
         return guestRepository.findByUserName(username)
                 .orElseThrow(() -> new GuestNotFoundException("Unable to find the User"));
     }
