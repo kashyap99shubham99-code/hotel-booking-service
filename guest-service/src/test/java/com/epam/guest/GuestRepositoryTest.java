@@ -1,39 +1,48 @@
 package com.epam.guest;
 
-import java.util.ArrayList;
+import static org.junit.jupiter.api.Assertions.assertNotNull;
+import static org.junit.jupiter.api.Assertions.assertTrue;
 
-import org.junit.jupiter.api.Assertions;
-import org.junit.jupiter.api.BeforeEach;
+import java.util.Optional;
+
 import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Autowired;
-import org.springframework.boot.test.context.SpringBootTest;
+import org.springframework.boot.test.autoconfigure.orm.jpa.DataJpaTest;
 
-import com.epam.guest.dto.ProfileDto;
-import com.epam.guest.dto.UserDto;
 import com.epam.guest.entity.User;
 import com.epam.guest.repository.GuestRepository;
 
-@SpringBootTest
+@DataJpaTest   // ✅ JPA-ONLY TEST — NO FULL SPRING BOOT
 class GuestRepositoryTest {
 
-	@Autowired
-	private GuestRepository guestRepository;
+    @Autowired
+    private GuestRepository guestRepository;
 
-	private UserDto userDto;
-	private UserMapperImpl userMapperImpl;
+    @Test
+    void testSaveUser() {
 
-	@BeforeEach
-	void beforeEach() {
-		userMapperImpl = new UserMapperImpl();
-		userDto = new UserDto();
-		userDto.setStatus(true);
-		userDto.setCreditCards(new ArrayList<>());
-		userDto.setProfile(new ProfileDto());
-	}
+        User user = new User();
+        user.setUserName("repoTest");
+        user.setStatus(true);
+        user.setPassword("test");
 
-	@Test
-	void validateDataSource() {
-		User user = guestRepository.save(userMapperImpl.convert(userDto));
-		Assertions.assertNotNull(user);
-	}
+        User saved = guestRepository.save(user);
+
+        assertNotNull(saved.getId());
+    }
+
+    @Test
+    void testFindByUserName() {
+
+        User user = new User();
+        user.setUserName("repoTest");
+        user.setStatus(true);
+        user.setPassword("test");
+
+        guestRepository.save(user);
+
+        Optional<User> found = guestRepository.findByUserName("repoTest");
+
+        assertTrue(found.isPresent());
+    }
 }

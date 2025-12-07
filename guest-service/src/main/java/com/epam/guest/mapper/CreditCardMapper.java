@@ -9,11 +9,13 @@ import com.epam.guest.entity.CreditCard;
 @Mapper(componentModel = "spring")
 public interface CreditCardMapper {
 
-    // Convert DTO → Entity (ignore user because DTO does not contain user)
+    // ✅ Entity → DTO
+    // ✅ DTO does NOT have 'user', so NOTHING to ignore here
+    CreditCardDto toDto(CreditCard entity);
+
+    // ✅ DTO → Entity
+    // ✅ Entity HAS 'user', but DTO does not carry it → ignore safely
     @Mapping(target = "user", ignore = true)
     CreditCard toEntity(CreditCardDto dto);
 
-    // Convert Entity → DTO (ignore user to avoid circular reference)
-    @Mapping(target = "user", ignore = true)
-    CreditCardDto toDto(CreditCard entity);
 }
