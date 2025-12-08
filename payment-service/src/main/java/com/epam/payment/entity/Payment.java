@@ -7,8 +7,6 @@ import javax.persistence.GenerationType;
 import javax.persistence.Id;
 import javax.persistence.Table;
 
-import com.googlecode.jmapper.annotations.JMap;
-
 import lombok.AllArgsConstructor;
 import lombok.Data;
 import lombok.NoArgsConstructor;
@@ -20,13 +18,13 @@ import lombok.NoArgsConstructor;
 @NoArgsConstructor
 public class Payment {
 
-	@Id
-	@GeneratedValue(strategy = GenerationType.AUTO)
-	private int id;
-	@JMap
-	@Column(name = "MODE_OF_PAYMENT")
-	private String modeOfPayment;
-	@JMap
-	@Column(name = "STATUS")
-	private String status;
+    @Id
+    @GeneratedValue(strategy = GenerationType.AUTO)
+    private int id;
+
+    @Column(name = "MODE_OF_PAYMENT")
+    private String modeOfPayment;
+
+    @Column(name = "STATUS")
+    private String status;
 }

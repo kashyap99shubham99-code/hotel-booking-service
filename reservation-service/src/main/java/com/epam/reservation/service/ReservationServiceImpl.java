@@ -31,86 +31,129 @@ import lombok.extern.slf4j.Slf4j;
 @Slf4j
 public class ReservationServiceImpl implements ReservationService {
 
-	@Autowired
-	private ReservationRepository reservationRepository;
+    @Autowired
+    private ReservationRepository reservationRepository;
 
-	@Autowired
-	private GuestFeignClient guestFeignClient;
-	@Autowired
-	private HotelFeignClient hotelFeignClient;
+    @Autowired
+    private GuestFeignClient guestFeignClient;
 
-	@Autowired
-	private PaymentFeignClient paymentFeignClient;
+    @Autowired
+    private HotelFeignClient hotelFeignClient;
 
-	@Autowired
-	private KafkaTemplate<String, Reservation> kakfaProducer;
+    @Autowired
+    private PaymentFeignClient paymentFeignClient;
 
-	@CircuitBreaker(name = "guest-service", fallbackMethod = "addReservationFallback")
-	public ResponseEntity<ApiResponse<Reservation>> addReservation(ReservationDto reservationDto) {
-		log.info("Entered" + getClass().getName());
-		Reservation reservation = null;
-		User user = getGuestDetails(reservationDto);
-		Hotel hotel = getHotelDetails(reservationDto);
-		Payment payment = getPaymentDetials(reservationDto.getPayment()).getBody();
-		reservation = new ReservationMapper().convert(reservationDto);
-		if (user != null)
-			reservation.setUserId(user.getId());
-		if (hotel != null) {
-			reservation.setHotelId(hotel.getId());
-			for (Room room : hotel.getRooms()) {
-				if (room.getIsActive()
-						&& room.getRoomType().getRoomName().equalsIgnoreCase(reservationDto.getRoomType())) {
-					reservation.setRoomNumber(room.getRoomNumber());
-				}
-			}
-		}
-		if (payment != null)
-			reservation.setPaymentId(payment.getId());
+    @Autowired
+    private KafkaTemplate<String, Reservation> kakfaProducer;
 
-		ResponseEntity<ApiResponse<Reservation>> responseEntity = new ResponseEntity<>(
-				new ApiResponse<>(reservationRepository.save(reservation), new Date(), "reservation Created"),
-				HttpStatus.CREATED);
-		kakfaProducer.send("reservationtopic", user.getUserName(), responseEntity.getBody().getData());
+    @Autowired
+    private ReservationMapper reservationMapper;   // ✅ MAPSTRUCT INJECTION (IMPORTANT)
 
-		return responseEntity;
-	}
+    // ✅ ADD RESERVATION
+    @CircuitBreaker(name = "guest-service", fallbackMethod = "addReservationFallback")
+    public ResponseEntity<ApiResponse<Reservation>> addReservation(ReservationDto reservationDto) {
+        log.info("Entered {}", getClass().getName());
 
-	public Hotel getHotelDetails(ReservationDto reservationDto) {
-		return hotelFeignClient.getHotelsByName(reservationDto.getHotelName()).getData();
-	}
+        // ✅ Fetch Guest, Hotel & Payment details
+        User user = getGuestDetails(reservationDto);
+        Hotel hotel = getHotelDetails(reservationDto);
+        Payment payment = getPaymentDetials(reservationDto.getPayment()).getBody();
 
-	public User getGuestDetails(ReservationDto reservationDto) {
-		return guestFeignClient.getUserByUserName(reservationDto.getUserName()).getBody().getData();
-	}
+        // ✅ MAPSTRUCT DTO → ENTITY
+        Reservation reservation = reservationMapper.toEntity(reservationDto);
 
-	public ResponseEntity<ApiResponse<String>> addReservationFallback(ReservationDto reservationDto,
-			Exception exception) {
-		return new ResponseEntity<>(new ApiResponse<>("inzternal Server issue", new Date(), exception.getMessage()),
-				HttpStatus.SERVICE_UNAVAILABLE);
-	}
+        // ✅ Set User ID
+        if (user != null) {
+            reservation.setUserId(user.getId());
+        }
 
-	public ResponseEntity<Payment> getPaymentDetials(Payment payment) {
-		return paymentFeignClient.addPayment(payment);
-	}
+        // ✅ Set Hotel ID + Room Number
+        if (hotel != null) {
+            reservation.setHotelId(hotel.getId());
 
-	public Reservation getReservationDetailsById(int reservationId) {
-		Optional<Reservation> optionalReservation = reservationRepository.findById(reservationId);
-		if (!optionalReservation.isPresent()) {
-			throw new ReservationNotFoundException("Unble to find the Reservation");
-		}
-		return optionalReservation.get();
-	}
+            for (Room room : hotel.getRooms()) {
+                if (room.getIsActive()
+                        && room.getRoomType().getRoomName()
+                        .equalsIgnoreCase(reservationDto.getRoomType())) {
+                    reservation.setRoomNumber(room.getRoomNumber());
+                    break;
+                }
+            }
+        }
 
-	public List<Reservation> getAllReservations() {
-		return reservationRepository.findAll();
-	}
+        // ✅ Set Payment ID
+        if (payment != null) {
+            reservation.setPaymentId(payment.getId());
+        }
 
-	public Reservation cancelReservation(ReservationDto reservationDto, int reservationId) {
-		Reservation reservationEntity = new ReservationMapper().convert(reservationDto);
-		Reservation reservation = getReservationDetailsById(reservationId);
-		reservation.setBookingStatus(reservationEntity.getBookingStatus());
-		reservation.setIsActive(reservationEntity.getIsActive());
-		return reservationRepository.save(reservation);
-	}
+        // ✅ Save Reservation
+        Reservation savedReservation = reservationRepository.save(reservation);
 
+        // ✅ Kafka Producer
+        kakfaProducer.send("reservationtopic", user.getUserName(), savedReservation);
+
+        return new ResponseEntity<>(
+                new ApiResponse<>(savedReservation, new Date(), "Reservation Created"),
+                HttpStatus.CREATED
+        );
+    }
+
+    // ✅ HOTEL DETAILS
+    public Hotel getHotelDetails(ReservationDto reservationDto) {
+        return hotelFeignClient
+                .getHotelsByName(reservationDto.getHotelName())
+                .getData();
+    }
+
+    // ✅ GUEST DETAILS
+    public User getGuestDetails(ReservationDto reservationDto) {
+        return guestFeignClient
+                .getUserByUserName(reservationDto.getUserName())
+                .getBody()
+                .getData();
+    }
+
+    // ✅ FALLBACK METHOD
+    public ResponseEntity<ApiResponse<Reservation>> addReservationFallback(
+            ReservationDto reservationDto,
+            Exception exception) {
+
+        return new ResponseEntity<>(
+                new ApiResponse<>(null, new Date(), exception.getMessage()),
+                HttpStatus.SERVICE_UNAVAILABLE
+        );
+    }
+
+    // ✅ PAYMENT DETAILS
+    public ResponseEntity<Payment> getPaymentDetials(Payment payment) {
+        return paymentFeignClient.addPayment(payment);
+    }
+
+    // ✅ GET RESERVATION BY ID
+    public Reservation getReservationDetailsById(int reservationId) {
+        Optional<Reservation> optionalReservation = reservationRepository.findById(reservationId);
+        if (!optionalReservation.isPresent()) {
+            throw new ReservationNotFoundException("Unable to find the Reservation");
+        }
+        return optionalReservation.get();
+    }
+
+    // ✅ GET ALL RESERVATIONS
+    public List<Reservation> getAllReservations() {
+        return reservationRepository.findAll();
+    }
+
+    // ✅ CANCEL RESERVATION
+    public Reservation cancelReservation(ReservationDto reservationDto, int reservationId) {
+
+        Reservation reservation = getReservationDetailsById(reservationId);
+
+        // ✅ MAPSTRUCT DTO → ENTITY
+        Reservation reservationEntity = reservationMapper.toEntity(reservationDto);
+
+        reservation.setBookingStatus(reservationEntity.getBookingStatus());
+        reservation.setIsActive(reservationEntity.getIsActive());
+
+        return reservationRepository.save(reservation);
+    }
 }

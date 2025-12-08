@@ -5,12 +5,10 @@ import org.mapstruct.Mapper;
 import com.epam.hotel.dto.HotelDto;
 import com.epam.hotel.entity.Hotel;
 
-@Mapper(componentModel = "spring")
+@Mapper(componentModel = "spring", uses = { RoomMapper.class })
 public interface HotelMapper {
 
-    // ✅ ENTITY → DTO
-    HotelDto toDto(Hotel hotel);
-
-    // ✅ DTO → ENTITY (THIS WAS MISSING OR WRONG)
     Hotel toEntity(HotelDto dto);
+
+    HotelDto toDto(Hotel entity);
 }

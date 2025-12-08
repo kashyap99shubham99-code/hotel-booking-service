@@ -1,22 +1,23 @@
 package com.epam.payment.utility;
 
+import org.springframework.stereotype.Component;
+
 import com.epam.payment.entity.Payment;
 import com.epam.payment.model.PaymentDto;
-import com.googlecode.jmapper.JMapper;
-import com.googlecode.jmapper.api.JMapperAPI;
 
-public class PaymentUtility implements Converter{
-	JMapper<Payment,PaymentDto> jMapper;
+@Component
+public class PaymentUtility implements Converter {
 
-	public PaymentUtility() {
-		JMapperAPI api = new JMapperAPI()
-				.add(JMapperAPI.mappedClass(Payment.class));
-		
-		jMapper = new JMapper<>(Payment.class, PaymentDto.class, api);
-	}
+    @Override
+    public Payment convert(PaymentDto paymentDto) {
+        if (paymentDto == null) {
+            return null;
+        }
 
-	@Override
-	public Payment convert(PaymentDto paymentDto) {
-		return jMapper.getDestination(paymentDto);
-	}
+        Payment payment = new Payment();
+        payment.setModeOfPayment(paymentDto.getModeOfPayment());
+        payment.setStatus(paymentDto.getStatus());
+
+        return payment;
+    }
 }

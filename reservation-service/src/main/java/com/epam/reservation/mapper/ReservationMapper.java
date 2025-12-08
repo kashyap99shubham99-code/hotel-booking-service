@@ -1,24 +1,16 @@
 package com.epam.reservation.mapper;
 
+import org.mapstruct.Mapper;
 
 import com.epam.reservation.dto.ReservationDto;
 import com.epam.reservation.entity.Reservation;
-import com.googlecode.jmapper.JMapper;
-import com.googlecode.jmapper.api.JMapperAPI;
 
-public class ReservationMapper implements Mapper{
-	JMapper<Reservation,ReservationDto> jMapper;
+@Mapper(componentModel = "spring")   // ✅ Spring + MapStruct Integration
+public interface ReservationMapper {
 
-	public ReservationMapper() {
-		JMapperAPI api = new JMapperAPI()
-				.add(JMapperAPI.mappedClass(Reservation.class));
-		
-		jMapper = new JMapper<>(Reservation.class, ReservationDto.class, api);
-	}
+    // ✅ DTO → Entity
+    Reservation toEntity(ReservationDto dto);
 
-	@Override
-	public Reservation convert(ReservationDto reservationDto) {
-		return jMapper.getDestination(reservationDto);
-	}
-
+    // ✅ Entity → DTO
+    ReservationDto toDto(Reservation entity);
 }
